@@ -116,6 +116,23 @@ each step = one session. "done when" = what the user checks before merging.
   - done when: one `bun run release` publishes AppImage + dmgs + exe; on a friend's Mac and Windows PC
     the downloaded build installs, signs in, plays full songs and shows the icon
 
+- [x] **10. fullscreen lyrics**
+  - a fullscreen toggle on the lyrics screen only (expand icon in its top row + `f`); `Esc` / the same
+    button exits; leaving the lyrics screen (back) exits too
+  - window: preload exposes a minimal typed bridge (`setFullScreen(on)` + a fullscreen-changed event so
+    the UI follows OS/WM exits); main makes the window resizable just before going fullscreen (macOS and
+    some Linux WMs refuse fullscreen on non-resizable windows) and back to fixed 340x540 at the same
+    spot after; keep always-on-top behaviour sane while fullscreen
+  - content = what the lyrics screen shows now (cover, title/artist, lyrics, progress, transport), laid
+    out like apple's expanded/fullscreen lyrics view: read music.apple.com's fullscreen player + the
+    `amp-lyrics` fullscreen values from their bundle first (docs/lyrics.md has some: 28px type scaled
+    up for the screen, bottom gap 34px, current line scale 1.05) and add what you find to docs/lyrics.md
+  - no device bezel/rounded frame in fullscreen; `ArtworkScene` covers the whole screen; lyrics motion
+    (fill, blur, scroll, tap to seek, user scroll) unchanged, only sizes/spacing scale
+  - no `bun run bench` for this step
+  - done when: toggle in and out from the lyrics screen on Linux (window returns to its size and
+    place), lyrics stay in sync and look like apple's expanded view; mac/win untested (say so)
+
 ## handoff notes
 
 <!-- per step: what was done, gotchas, what's next (2-3 lines) -->
@@ -152,3 +169,6 @@ Gotchas: castLabs mirror must end in `/download/` (electron-builder adds `v<vers
 
 **9:** electron-builder builds mac dmgs (arm64 + x64, ad-hoc signed so Apple silicon runs them) + a Windows NSIS exe (x64); `scripts/vmp` hooks VMP-sign via `castlabs-evs` (pinned 1.3.3): mac in `afterPack` (before codesign), Windows in `afterSign` (after the exe edit). `release.yml` = version -> build matrix -> publish; `bun run release build` = build-only run (artifacts, 7 days; prints the run page). macOS: own menu (app/edit/window), closing quits.
 Gotchas: the first build-only run passed and every VMP signature was valid, but nobody has run a mac/win build yet (assumed working: if Apple refuses licences, look at VMP first). Downloading the ~450MB of artifacts here kept failing (connection drops), so `release build` doesn't download. A release pushes ~10min after it starts: anything pushed to main meanwhile fails the atomic push (rerun). Next: TBD.
+
+**10:** `shared/bridge.ts` + preload expose `window.pod` (`setFullScreen`, `onFullScreen`); `main/fullscreen.ts` drops always-on-top + makes the window resizable before `setFullScreen`, puts bounds/fixed size/on-top back on leave (also for WM-started fullscreen, a refused grant after 1.5s, or a reload). Page: `state/fullscreen.svelte.ts` (+ `fullscreenKeys.ts`, tested: `f` / `Esc`); Lyrics keeps one `LyricsView` across both layouts; fullscreen = apple's two-column grid and type steps (docs/lyrics.md "fullscreen"), sizes via CSS vars that LyricsView reads (`--lyric-current-top`, overbleed 5% so the 1.05 scale isn't clipped).
+Gotchas: Hyprland (Wayland) ignores our x/y but restores the floating spot itself; verified app + WM toggles return to the same place. mac/win untested (transparent frameless + native fullscreen is the risk; `setSimpleFullScreen` is the macOS fallback). Next: TBD.

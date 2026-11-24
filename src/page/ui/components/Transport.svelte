@@ -63,12 +63,12 @@
     stroke-linejoin: round;
   }
   .skip svg {
-    width: 28px;
-    height: 28px;
+    width: var(--size-skip-icon, 28px);
+    height: var(--size-skip-icon, 28px);
   }
   .play svg {
-    width: 34px;
-    height: 34px;
+    width: var(--size-play-icon, 34px);
+    height: var(--size-play-icon, 34px);
   }
   /* the bars have their own rounding */
   .play rect {

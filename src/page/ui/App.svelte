@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte'
   import type { Screen } from '../state/navStack'
   import { auth } from '../state/auth.svelte'
+  import { fullscreen } from '../state/fullscreen.svelte'
   import { library } from '../state/library.svelte'
   import { lyrics } from '../state/lyrics.svelte'
   import { nav } from '../state/nav.svelte'
@@ -17,6 +18,15 @@
   import ArtworkScene from './components/ArtworkScene.svelte'
 
   onMount(() => auth.start())
+
+  // fullscreen follows main (OS / WM exits too); a torn-down UI (dev re-inject) leaves it
+  onMount(() => {
+    const stop = fullscreen.start()
+    return () => {
+      stop()
+      fullscreen.set(false)
+    }
+  })
 
   $effect(() => {
     if (auth.status === 'signed-in') return player.start()
@@ -39,6 +49,11 @@
   })
 
   const screen = $derived(nav.screen)
+
+  // only the lyrics screen is fullscreen: leaving it (back, sign-out) leaves fullscreen too
+  $effect(() => {
+    if (fullscreen.on && (screen.name !== 'lyrics' || auth.status !== 'signed-in')) fullscreen.set(false)
+  })
   /** the playing and lyrics screens sit on the artwork (behind the tabs too) */
   const playing = $derived(screen.name === 'playing' || screen.name === 'lyrics')
   /** lyrics take the whole screen: no tab bar */
@@ -59,7 +74,7 @@
 </script>
 
 <!-- device frame: graphite bezel (drag handle) around the screen -->
-<div class="device">
+<div class="device" class:fullscreen={fullscreen.on}>
   <div class="screen" class:playing class:ambient={tint !== undefined} style:--ambient-0={tint}>
     {#if playing && player.current?.artwork}<ArtworkScene artwork={player.current.artwork} />{/if}
     {#if auth.status === 'signed-in'}
@@ -108,6 +123,21 @@
     background-color: var(--bg);
     box-shadow: 0 0 0 1px var(--frame-screen-edge);
     -webkit-app-region: no-drag;
+  }
+  /* fullscreen: no bezel or rounded screen, the artwork scene covers the whole display */
+  .device.fullscreen {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-app-region: no-drag;
+  }
+  .device.fullscreen .screen {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .device.fullscreen main {
+    padding: 0;
   }
   /* playing: translucent surfaces so the artwork colour shows through */
   .screen.playing {

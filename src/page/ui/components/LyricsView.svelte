@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { activeLines, words, type Lyrics, type Syllable } from '../../music/lyrics'
   import { player } from '../../state/player.svelte'
   import {
@@ -17,7 +17,8 @@
     lyrics: Lyrics
   }
 
-  /** px from the top of the view to the current line (apple's 55px, scaled to our type) */
+  /** px from the top of the view to the current line (apple's 55px, scaled to our type); the
+      fullscreen layout sets its own through `--lyric-current-top` */
   const CURRENT_TOP = 36
 
   let { lyrics }: Props = $props()
@@ -44,6 +45,9 @@
 
   let scroller = $state<HTMLElement>()
   let height = $state(0)
+  let width = $state(0)
+  /** the current line's distance from the top, read from CSS (it changes with the layout) */
+  let currentTop = $state(CURRENT_TOP)
   const lineEls: HTMLElement[] = []
   /** lines being sung (overlapping duet lines can be sung together), ascending */
   let active = $state<number[]>([])
@@ -62,7 +66,7 @@
     const view = scroller
     const el = lineEls[i]
     if (!view || i < 0 || !el) return 0
-    return Math.max(0, Math.min(el.offsetTop - CURRENT_TOP, view.scrollHeight - view.clientHeight))
+    return Math.max(0, Math.min(el.offsetTop - currentTop, view.scrollHeight - view.clientHeight))
   }
 
   function scrollToCurrent(animate: boolean): void {
@@ -151,6 +155,23 @@
     } else if (ending) ending = false
   }
 
+  // a resize (fullscreen, a type size breakpoint) moves every line: re-read the spacing, re-place
+  $effect(() => {
+    void width
+    void height
+    if (!scroller) return
+    const css = parseFloat(getComputedStyle(scroller).getPropertyValue('--lyric-current-top'))
+    currentTop = Number.isFinite(css) ? css : CURRENT_TOP
+  })
+  $effect(() => {
+    void currentTop
+    void width
+    void height
+    untrack(() => {
+      if (mode === 'auto') scrollToCurrent(false)
+    })
+  })
+
   onMount(() => {
     let frame = 0
     let lastTime = player.now()
@@ -201,6 +222,7 @@
   class:duet={lyrics.duet}
   bind:this={scroller}
   bind:clientHeight={height}
+  bind:clientWidth={width}
   onwheel={userScrolled}
   ontouchmove={userScrolled}
   onkeydown={onKey}
@@ -235,7 +257,7 @@
       </button>
     {/if}
   {/each}
-  <div class="end" style:height="{Math.max(0, height - CURRENT_TOP)}px" aria-hidden="true"></div>
+  <div class="end" style:height="{Math.max(0, height - currentTop)}px" aria-hidden="true"></div>
 </div>
 
 {#snippet pieces(ws: Piece[][])}
@@ -256,20 +278,27 @@
     scrollbar-width: none;
     outline: none;
     /* lines fade in at the top edge and out over the lower half */
-    mask-image: linear-gradient(180deg, transparent, #000 var(--space-5), #000 50%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 var(--lyric-mask, var(--space-5)), #000 50%, transparent);
     /* the white glows over the artwork colour */
     mix-blend-mode: plus-lighter;
   }
   .lyrics.user {
-    mask-image: linear-gradient(180deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(
+      180deg,
+      transparent,
+      #000 var(--lyric-mask-user, 48px),
+      #000 calc(100% - var(--lyric-mask-user, 48px)),
+      transparent
+    );
   }
   .start {
-    height: calc(48px - var(--space-lyric));
+    height: calc(var(--lyric-start, 48px) - var(--space-lyric));
   }
 
   .line {
     display: block;
-    width: 100%;
+    /* room for the current line's scale-up (apple's overbleed, 5% fullscreen) */
+    width: calc(100% - var(--lyric-overbleed, 0%));
     margin-top: var(--space-lyric);
     padding: 0;
     border: 0;
@@ -278,7 +307,7 @@
     font-size: var(--text-lyric);
     font-weight: var(--weight-lyric);
     letter-spacing: var(--tracking-lyric);
-    line-height: 1.206;
+    line-height: var(--lyric-line-height, 1.206);
     text-align: left;
     overflow-wrap: break-word;
     color: var(--lyric-dim);
@@ -291,13 +320,20 @@
       opacity 1s linear;
   }
   .duet .line.secondary {
+    margin-left: auto;
     text-align: right;
     transform-origin: right center;
   }
   /* hover only while looking around: a resting pointer shouldn't light a line while following */
   .line.current,
   .lyrics.user .line:hover {
+    color: var(--lyric-hover, var(--lyric));
+  }
+  .lyrics .line.current,
+  .lyrics.user .line.current:hover {
     color: var(--lyric);
+    /* 1 in the small window, apple's 1.05 fullscreen */
+    transform: scale(var(--lyric-current-scale, 1));
   }
   /* following the song: everything but the current line is soft, sung lines fade away */
   .lyrics:not(.user) .line:not(.sharp) {
@@ -364,7 +400,7 @@
       opacity 0.3s ease-in-out;
   }
   .instrumental.current {
-    height: calc(var(--text-lyric) * 1.206);
+    height: calc(var(--text-lyric) * var(--lyric-line-height, 1.206));
     margin-top: var(--space-lyric);
     opacity: 1;
     transform: none;

@@ -35,6 +35,10 @@
   --tracking-lyric: -0.4px;
   --space-lyric: 20px;
   --size-lyric-dot: 7px;
+  /* fullscreen lyrics (apple's expanded view): brighter unsung lines, secondary white for hover / artist */
+  --lyric-dim-fullscreen: rgba(255, 255, 255, 0.25);
+  --text-secondary-fullscreen: rgba(255, 255, 255, 0.55);
+  --shadow-radiosity: 0 20px 25px rgba(0, 0, 0, 0.1), 0 10px 25px rgba(0, 0, 0, 0.1);
 
   --font: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --text-title: 22px;

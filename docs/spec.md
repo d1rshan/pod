@@ -16,7 +16,7 @@ what is pod?
 
 ## architecture
 
-- single small, frameless, always-on-top window
+- single small, frameless, always-on-top window (only the lyrics screen can go fullscreen)
 - Apple's UI hidden, our Svelte UI on top
 - Apple's DOM is hidden (`display: none`), not deleted, so MusicKit stays stable (removing it saves only ~2MB)
 - Apple's page is parked on a not-found route, `/{account storefront}/pod`: MusicKit and Apple's app shell load,
@@ -48,7 +48,7 @@ what is pod?
 ```
 src/
   main/      # electron: window, sign-in popup, inject
-  preload/   # window controls
+  preload/   # the page's bridge to main (fullscreen, shared/bridge.ts)
   shared/    # cross-process types + helpers (parked page URL)
   page/      # injected into music.apple.com
     music/   # only place touching MusicKit (player, playlists, search, lyrics)
@@ -63,7 +63,7 @@ src/
 
 - sign in: first run, opens Apple's login popup
 - playing: artwork over its own cover, rotating and blurred into colour (docs/ambient.md), title, progress, prev/play/next, lyrics button
-- lyrics: synced word by word, apple's lyrics view look and motion (docs/lyrics.md), over the playing background
+- lyrics: synced word by word, apple's lyrics view look and motion (docs/lyrics.md), over the playing background; fullscreen mode laid out like apple's expanded lyrics view
 - library: user's playlists only
 - playlist detail: tracks, active song highlighted
 - discover: song search only (no recommendations for now)

@@ -52,10 +52,11 @@
 
 <style>
   input {
-    --height: 3px;
+    --height: var(--progress-height, 3px);
+    --thumb: var(--progress-thumb, 9px);
     display: block;
     width: 100%;
-    height: 14px;
+    height: calc(var(--thumb) + 5px);
     margin: 0;
     background: none;
     appearance: none;
@@ -70,9 +71,9 @@
     background: linear-gradient(to right, var(--progress) var(--pct), var(--track) var(--pct));
   }
   input::-webkit-slider-thumb {
-    width: 9px;
-    height: 9px;
-    margin-top: calc((var(--height) - 9px) / 2);
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((var(--height) - var(--thumb)) / 2);
     border-radius: 50%;
     background: var(--progress);
     appearance: none;

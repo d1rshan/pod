@@ -2,6 +2,7 @@ import { app, BrowserWindow, components, Menu } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { readFileSync, watch } from 'node:fs'
 import { join } from 'node:path'
+import { manageFullScreen } from './fullscreen'
 import { APPLE_MUSIC_ORIGIN, isAppleAuthUrl, isAppleMusicUrl } from './navigation'
 import {
   SIGN_IN_COOKIE_DOMAIN,
@@ -151,6 +152,7 @@ function createWindow(): BrowserWindow {
     if (!isAppleMusicUrl(url)) e.preventDefault()
   })
 
+  manageFullScreen(win)
   load()
 
   if (dev) watchPageBundle(win)

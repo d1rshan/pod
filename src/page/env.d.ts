@@ -3,6 +3,8 @@
 
 declare global {
   interface Window {
+    /** preload's API (src/shared/bridge.ts); missing outside the app */
+    pod?: import('../shared/bridge').PodBridge
     /** the currently injected pod UI (lets a dev re-inject replace it) */
     __pod?: {
       destroy(): void
